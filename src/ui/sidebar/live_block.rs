@@ -155,9 +155,9 @@ pub fn render_live_block(
     let has_copy = block.copy_text.is_some();
     let dismissible = block.done || block.stalled || block.aborted;
     let term_title = if block.terminal > 0 {
-        format!("Terminal {}", block.terminal)
+        format!("T{}", block.terminal)
     } else {
-        "Terminal".to_string()
+        "TX".to_string()
     };
     let term_title_len = crate::ui::text::width(" ◆ ") + crate::ui::text::width(&term_title);
     let n_icons = (can_resume as usize) + (has_open as usize) + (has_copy as usize) + (dismissible as usize);

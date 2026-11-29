@@ -78,8 +78,7 @@ pub fn render_settings_menu(
     match sidebar.settings_menu {
         SettingsSubMenu::Main => {
             for (row_type, icon, full_label, short_label) in [
-                (SidebarRow::NavPreferences, nf_icons::nf!("nf-cod-settings_gear"), "Preferences", "Prefs"),
-                (SidebarRow::NavModConfig, nf_icons::nf!("nf-cod-extensions"), "Mod Config", "Mods"),
+                (SidebarRow::NavPreferences, nf_icons::nf!("nf-cod-settings_gear"), "Config", "Cfg"),
                 (SidebarRow::NavAIPrefs, nf_icons::nf!("nf-cod-sparkle"), "AI Prefs", "AI"),
             ] {
                 let sel = selected_row == Some(row_type);
@@ -237,7 +236,7 @@ pub fn render_settings_menu(
                 let right_style = if sidebar.auto_retry_enabled {
                     Style::default().fg(p.green).add_modifier(Modifier::BOLD)
                 } else {
-                    Style::default().fg(p.overlay0)
+                    Style::default().fg(p.red)
                 };
                 let avail_label = width.saturating_sub(5);
                 let short: String = "Retry".chars().take(avail_label).collect();
@@ -266,7 +265,7 @@ pub fn render_settings_menu(
                         } else if sidebar.auto_retry_enabled {
                             Style::default().fg(p.green)
                         } else {
-                            Style::default().fg(p.overlay0)
+                            Style::default().fg(p.red)
                         },
                     ),
                 ]
@@ -384,63 +383,20 @@ pub fn render_settings_menu(
                 };
                 card_row(frame, y, inner, view, row_type, spans, sel, focused, p);
             }
-        }
-        SettingsSubMenu::ModConfig => {
-            let sel = selected_row == Some(SidebarRow::NavBack);
-            let back_icon = nf_icons::nf!("nf-cod-arrow_left");
-            let chevron = Span::styled(
-                "›",
-                if sel {
-                    Style::default().fg(p.text).add_modifier(Modifier::BOLD)
-                } else {
-                    Style::default().fg(p.overlay0)
-                },
-            );
-            let spans = if width <= 3 {
-                vec![Span::styled(
-                    format!("{back_icon}"),
-                    if sel { label_style(p, true) } else { Style::default().fg(p.accent) },
-                )]
-            } else if width < 6 {
-                vec![
-                    Span::styled(
-                        format!("{back_icon} "),
-                        if sel { label_style(p, true) } else { Style::default().fg(p.accent) },
-                    ),
-                    chevron,
-                ]
-            } else if width < 16 {
-                let avail_text = width.saturating_sub(5);
-                let short: String = "Back".chars().take(avail_text).collect();
-                let left = format!(" {back_icon} {short}");
-                let left_len = crate::ui::text::width(&left);
-                let pad_count = width.saturating_sub(left_len + 1 + 1);
-                vec![
-                    Span::styled(
-                        left,
-                        if sel { label_style(p, true) } else { Style::default().fg(p.accent) },
-                    ),
-                    Span::raw(" ".repeat(pad_count)),
-                    chevron,
-                ]
-            } else {
-                let left = format!(" {back_icon} Back");
-                let left_w = crate::ui::text::width(&left);
-                let pad_count = width.saturating_sub(left_w + 1 + 1).max(2);
-                vec![
-                    Span::styled(
-                        left,
-                        if sel {
-                            label_style(p, true)
-                        } else {
-                            Style::default().fg(p.accent)
-                        },
-                    ),
-                    Span::raw(" ".repeat(pad_count)),
-                    chevron,
-                ]
-            };
-            card_row(frame, y, inner, view, SidebarRow::NavBack, spans, sel, focused, p);
+
+            *y += 1;
+            if *y < inner.bottom() {
+                frame.buffer_mut().set_line(
+                    inner.left() + 1,
+                    *y,
+                    &Line::from(vec![Span::styled(
+                        "─".repeat(width.saturating_sub(2)),
+                        Style::default().fg(p.surface1),
+                    )]),
+                    inner.width.saturating_sub(1),
+                );
+                *y += 1;
+            }
 
             for idx in 0..sidebar.mods.len() {
                 let Some(item) = sidebar.mods.get(idx) else {

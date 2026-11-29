@@ -159,7 +159,7 @@ pub fn render_panel(
 
         if total_tabs_w <= inner.width {
 
-            let start_x = inner.left() + (inner.width.saturating_sub(total_tabs_w)) / 2;
+            let start_x = inner.left();
             let mut tx = start_x;
             for (ti, item, w, is_active) in tab_items {
                 if tx + w > inner.right() {

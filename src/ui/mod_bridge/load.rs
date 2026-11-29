@@ -23,6 +23,16 @@ fn is_tty_scoped(stem: &str) -> bool {
     !suffix.is_empty() && suffix.chars().all(|c| c.is_ascii_digit())
 }
 
+fn file_predates(path: &std::path::Path, not_before: Option<std::time::SystemTime>) -> bool {
+    let Some(not_before) = not_before else {
+        return false;
+    };
+    match fs::metadata(path).and_then(|m| m.modified()) {
+        Ok(modified) => modified < not_before,
+        Err(_) => true,
+    }
+}
+
 pub(crate) fn canonical_mod_id(stem: &str) -> String {
     let mut id = stem.to_string();
     if let Some((base, suffix)) = stem.rsplit_once('-') {
@@ -165,7 +175,10 @@ fn guarded_parse_file(guard_key: &str, path: &std::path::Path) -> Option<ModData
 
 impl ModsData {
 
-    pub fn load_with_tty(tty: Option<&str>) -> Self {
+    pub fn load_with_tty(
+        tty: Option<&str>,
+        not_before: Option<std::time::SystemTime>,
+    ) -> Self {
         let dir = mods_data_dir();
         let mut mods = Vec::new();
         let Ok(entries) = fs::read_dir(dir) else {
@@ -192,8 +205,12 @@ impl ModsData {
             }
             if let Some(tty) = tty {
                 if let Some(base) = stem.strip_suffix(&format!("-{tty}")) {
-                    scoped_streams.insert(format!("{base}@{tty}"), path.clone());
-                    known.insert(base.to_string());
+                    if file_predates(&path, not_before) {
+                        tty_scoped_ids.insert(base.to_string());
+                    } else {
+                        scoped_streams.insert(format!("{base}@{tty}"), path.clone());
+                        known.insert(base.to_string());
+                    }
                     continue;
                 }
             }
@@ -202,6 +219,9 @@ impl ModsData {
                 if let Some(base) = stem.rsplit_once('-') {
                     tty_scoped_ids.insert(base.0.to_string());
                 }
+                continue;
+            }
+            if file_predates(&path, not_before) {
                 continue;
             }
             known.insert(stem.to_string());
@@ -236,7 +256,7 @@ impl ModsData {
 
     #[allow(dead_code)]
     pub fn load() -> Self {
-        Self::load_with_tty(None)
+        Self::load_with_tty(None, None)
     }
 
     pub fn segments(&self) -> Vec<crate::ui::mod_bridge::contract::ModSegment> {
@@ -468,7 +488,7 @@ mod tests {
         assert_eq!(seg.len(), 1, "other-terminal scoped files must not leak in");
         assert_eq!(seg[0].text, "$ 99.99");
 
-        let scoped_data = ModsData::load_with_tty(Some("ttys999"));
+        let scoped_data = ModsData::load_with_tty(Some("ttys999"), None);
         let seg = scoped_data.segments();
         assert_eq!(seg[0].text, "$ 0.00");
 
@@ -504,7 +524,7 @@ mod tests {
         )
         .unwrap();
 
-        let fresh = ModsData::load_with_tty(Some("ttysNEW"));
+        let fresh = ModsData::load_with_tty(Some("ttysNEW"), None);
         assert!(
             fresh.mods.iter().all(|m| m.id != "examplemod"),
             "fresh tty must not show another terminal's shared stats"
@@ -514,6 +534,44 @@ mod tests {
         let seg = global.segments();
         assert_eq!(seg.len(), 1);
         assert_eq!(seg[0].text, "$ 99.99");
+
+        let _ = fs::remove_dir_all(&iso);
+        match old_dir {
+            Some(d) => std::env::set_var("CC_SIDEBAR_DIR", d),
+            None => std::env::remove_var("CC_SIDEBAR_DIR"),
+        }
+    }
+
+    #[test]
+    fn stale_scoped_bridge_from_reused_tty_is_hidden() {
+
+        let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let old_dir = std::env::var("CC_SIDEBAR_DIR").ok();
+        let iso = std::env::temp_dir().join(format!(
+            "cc-bridge-stale-{}-{}",
+            std::process::id(),
+            std::thread::current().name().unwrap_or("t").replace(':', "_")
+        ));
+        std::env::set_var("CC_SIDEBAR_DIR", &iso);
+        let dir = mods_data_dir();
+        let _ = fs::create_dir_all(&dir);
+        fs::write(
+            dir.join("examplemod-ttys999.json"),
+            r#"{ "segments": [ { "text": "$ 42.00", "color": "yellow", "bold": true } ] }"#,
+        )
+        .unwrap();
+
+        let pane_spawned_at = std::time::SystemTime::now() + std::time::Duration::from_secs(3600);
+        let stale = ModsData::load_with_tty(Some("ttys999"), Some(pane_spawned_at));
+        assert!(
+            stale.mods.iter().all(|m| m.id != "examplemod"),
+            "a scoped bridge written before the pane spawned is a leftover from a reused tty"
+        );
+
+        let live = ModsData::load_with_tty(Some("ttys999"), None);
+        let seg = live.segments();
+        assert_eq!(seg.len(), 1, "without not_before the scoped bridge still loads");
+        assert_eq!(seg[0].text, "$ 42.00");
 
         let _ = fs::remove_dir_all(&iso);
         match old_dir {
@@ -542,7 +600,7 @@ mod tests {
         )
         .unwrap();
 
-        let data = ModsData::load_with_tty(Some("ttysNEW"));
+        let data = ModsData::load_with_tty(Some("ttysNEW"), None);
         assert!(
             !data.known_mod_ids.contains("modabsent"),
             "absent mod must not be known"

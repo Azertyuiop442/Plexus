@@ -20,7 +20,7 @@ pub fn handle_sidebar_click(
         SidebarRow::NewSession => {
             let (cols, rows) = active_pane_size(state);
             let mut tab_cmd = new_tab_cmd.to_string();
-            if state.sidebar.yolo_mode && !tab_cmd.contains("--yolo") {
+            if state.yolo_effective() && !tab_cmd.contains("--yolo") {
                 tab_cmd.push_str(" --yolo");
             }
             if spawn_pane(state, &tab_cmd, cols, rows).is_ok() {
@@ -58,7 +58,7 @@ pub fn handle_sidebar_click(
                 command.to_string()
             };
 
-            if state.sidebar.yolo_mode && !cmd.contains("--yolo") {
+            if state.yolo_effective() && !cmd.contains("--yolo") {
                 cmd.push_str(" --yolo");
             }
             let (cols, rows) = active_pane_size(state);
@@ -81,9 +81,6 @@ pub fn handle_sidebar_click(
         }
         SidebarRow::NavPreferences => {
             state.sidebar.open_submenu(SettingsSubMenu::Preferences);
-        }
-        SidebarRow::NavModConfig => {
-            state.sidebar.open_submenu(SettingsSubMenu::ModConfig);
         }
         SidebarRow::NavAIPrefs => {
             open_ai_prefs_modal(state);
@@ -243,6 +240,19 @@ pub fn handle_sidebar_click(
                 }
                 state.focus_tab(target_pane);
             }
+            state.sidebar_focus = false;
+        }
+        SidebarRow::RightSidebarSwitch(idx) => {
+            let len = state.sidebar.panels.len().max(1);
+            state.panel_active = true;
+            state.active_right_sidebar = (idx + 1) % len;
+            if !state.panel_sidebar_open {
+                state.panel_sidebar_open = true;
+            }
+            state.panel_maximized = false;
+            state.refresh_mods_now();
+            state.sync_sidebar_panel();
+            state.dirty = true;
             state.sidebar_focus = false;
         }
         SidebarRow::RightSidebar(idx) => {

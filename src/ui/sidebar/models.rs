@@ -82,7 +82,6 @@ pub fn load_mods(config: Option<&serde_json::Value>) -> Vec<ModItem> {
 pub enum SettingsSubMenu {
     Main,
     Preferences,
-    ModConfig,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -102,7 +101,6 @@ pub enum SidebarRow {
     MoreSessions,
 
     NavPreferences,
-    NavModConfig,
     NavAIPrefs,
     Reload,
     BugReport,
@@ -127,6 +125,7 @@ pub enum SidebarRow {
     LiveBlockCopy(usize),
 
     RightSidebar(usize),
+    RightSidebarSwitch(usize),
 }
 
 #[derive(Debug, Clone, Copy)]

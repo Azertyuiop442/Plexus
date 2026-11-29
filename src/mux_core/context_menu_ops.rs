@@ -25,7 +25,7 @@ pub fn execute_context_menu_action(
         ContextMenuAction::TabDuplicate(_tab_idx) => {
             let (cols, rows) = active_pane_size(state);
             let mut tab_cmd = new_tab_cmd.to_string();
-            if state.sidebar.yolo_mode && !tab_cmd.contains("--yolo") {
+            if state.yolo_effective() && !tab_cmd.contains("--yolo") {
                 tab_cmd.push_str(" --yolo");
             }
             if spawn_pane(state, &tab_cmd, cols, rows).is_ok() {

@@ -247,13 +247,23 @@ impl AppState {
         {
             return;
         }
-        let tty = self
+        let (tty, not_before) = self
             .panes
             .get(self.active)
             .and_then(|p| p.lock().ok())
-            .map(|p| p.state.tty_name.clone())
-            .filter(|t| !t.is_empty());
-        self.mods_data = crate::ui::mod_bridge::ModsData::load_with_tty(tty.as_deref());
+            .map(|p| {
+                let tty = if p.state.tty_name.is_empty() {
+                    None
+                } else {
+                    Some(p.state.tty_name.clone())
+                };
+                let not_before = std::time::SystemTime::UNIX_EPOCH
+                    + std::time::Duration::from_millis(p.state.started_at_ms);
+                (tty, Some(not_before))
+            })
+            .unwrap_or((None, None));
+        self.mods_data =
+            crate::ui::mod_bridge::ModsData::load_with_tty(tty.as_deref(), not_before);
         let new_panels: Vec<_> = self
             .mods_data
             .mods
@@ -270,6 +280,10 @@ impl AppState {
             self.dirty = true;
         }
         self.last_mods_refresh = std::time::Instant::now();
+    }
+
+    pub fn yolo_effective(&self) -> bool {
+        self.sidebar.yolo_mode || crate::prefs::Prefs::config_bypass_enabled()
     }
 
     pub fn clamp_active(&mut self) {

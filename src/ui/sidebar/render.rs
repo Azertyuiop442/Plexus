@@ -455,13 +455,7 @@ pub fn render_sidebar(
                 Span::styled("New", label_style(&p, sel_new)),
             ]
         } else {
-            let new_text = format!(" {add_icon} New Session ");
-            let new_w = crate::ui::text::width(&new_text);
-            let pad_total = width.saturating_sub(new_w + 1);
-            let pad_left = pad_total / 2;
-            let pad_right = pad_total.saturating_sub(pad_left);
             vec![
-                Span::raw(" ".repeat(pad_left)),
                 Span::styled(
                     format!("{add_icon} "),
                     Style::default()
@@ -469,7 +463,6 @@ pub fn render_sidebar(
                         .add_modifier(Modifier::BOLD),
                 ),
                 Span::styled("New Session", label_style(&p, sel_new)),
-                Span::raw(" ".repeat(pad_right)),
             ]
         };
         if y < bottom_limit {
@@ -832,6 +825,7 @@ pub fn render_sidebar(
             }
             let row_type = SidebarRow::RightSidebar(i);
             let sel = selected_row == Some(row_type);
+            let row_y = yb;
             let is_active = sidebar.active_panel == Some(i);
             let is_open = is_active && sidebar.panel_open;
             let resolved_glyph = crate::ui::glyph::resolve_glyph(&panel.icon);
@@ -898,6 +892,15 @@ pub fn render_sidebar(
                 ]
             };
             card_row(frame, &mut yb, inner, view, row_type, spans, sel, focused, &p);
+            if width >= 6 {
+                let switch_start = inner.left() + width as u16 - 2;
+                view.zones.push(ClickZone {
+                    y: row_y,
+                    x_start: switch_start,
+                    x_end: inner.right(),
+                    row: SidebarRow::RightSidebarSwitch(i),
+                });
+            }
         }
     }
 }

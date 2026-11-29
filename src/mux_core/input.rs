@@ -1528,10 +1528,6 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent, command: &str, new_tab_cm
                     state.sidebar.open_submenu(SettingsSubMenu::Preferences);
                     return;
                 }
-                Some(SidebarRow::NavModConfig) => {
-                    state.sidebar.open_submenu(SettingsSubMenu::ModConfig);
-                    return;
-                }
                 Some(SidebarRow::NavAIPrefs) => {
                     open_ai_prefs_modal(state);
                     return;
@@ -1641,9 +1637,6 @@ pub fn handle_key(state: &mut AppState, key: KeyEvent, command: &str, new_tab_cm
             KeyCode::Char(' ') => match state.sidebar.selected_row() {
                 Some(SidebarRow::NavPreferences) => {
                     state.sidebar.open_submenu(SettingsSubMenu::Preferences);
-                }
-                Some(SidebarRow::NavModConfig) => {
-                    state.sidebar.open_submenu(SettingsSubMenu::ModConfig);
                 }
                 Some(SidebarRow::NavAIPrefs) => {
                     open_ai_prefs_modal(state);

@@ -202,7 +202,7 @@ fn main() -> io::Result<()> {
     sidebar.show_cost_bar = prefs.show_cost_bar;
     sidebar.show_context_btn = prefs.show_context_btn;
     sidebar.webhook_enabled = prefs.webhook.enabled;
-    if sidebar.yolo_mode && !command.contains("--yolo") {
+    if (sidebar.yolo_mode || crate::prefs::Prefs::config_bypass_enabled()) && !command.contains("--yolo") {
         command.push_str(" --yolo");
     }
 
@@ -212,7 +212,7 @@ fn main() -> io::Result<()> {
     state.sidebar_w = prefs.sidebar_w;
     state.sidebar_open = prefs.sidebar_open;
     let mut new_tab_cmd = ensure_cd_prefix(&new_tab_command);
-    if state.sidebar.yolo_mode && !new_tab_cmd.contains("--yolo") {
+    if state.yolo_effective() && !new_tab_cmd.contains("--yolo") {
         new_tab_cmd.push_str(" --yolo");
     }
 

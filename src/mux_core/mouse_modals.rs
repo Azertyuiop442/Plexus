@@ -110,7 +110,9 @@ pub fn handle_panel_click(
                 .mods_data
                 .mods
                 .iter()
-                .find_map(|m| m.data.panels.first().cloned());
+                .flat_map(|m| &m.data.panels)
+                .nth(state.active_right_sidebar)
+                .cloned();
             if let Some(panel) = panel {
                 let n = panel.tabs.len();
                 if n > 0 {
@@ -136,7 +138,9 @@ pub fn handle_panel_click(
                 .mods_data
                 .mods
                 .iter()
-                .find_map(|m| m.data.panels.first().cloned());
+                .flat_map(|m| &m.data.panels)
+                .nth(state.active_right_sidebar)
+                .cloned();
             if let Some(panel) = panel {
                 state.panel_state.set_active_tab(tab_idx, &panel);
                 state.dirty = true;

@@ -369,6 +369,39 @@ impl Prefs {
         prefs.save();
     }
 
+    pub fn config_bypass_enabled() -> bool {
+        let Some(path) = Self::config_path() else {
+            return false;
+        };
+        let Ok(raw) = fs::read_to_string(path) else {
+            return false;
+        };
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            return false;
+        };
+        let bypass_disabled = v
+            .get("disableBypass")
+            .and_then(|x| x.as_bool())
+            .unwrap_or(false)
+            || v.get("permissions")
+                .and_then(|p| p.get("disableBypass"))
+                .and_then(|x| x.as_bool())
+                .unwrap_or(false);
+        if bypass_disabled {
+            return false;
+        }
+        let mode = v
+            .get("permissionMode")
+            .and_then(|x| x.as_str())
+            .or_else(|| {
+                v.get("permissions")
+                    .and_then(|p| p.get("defaultMode"))
+                    .and_then(|x| x.as_str())
+            })
+            .unwrap_or("");
+        mode == "bypass"
+    }
+
     pub fn save(&self) {
         let Some((local_path, shared_path)) = Self::store_paths() else {
             return;
@@ -643,6 +676,45 @@ mod tests {
         assert_eq!(
             loaded.skill_injection, false
         );
+    }
+
+    #[test]
+    fn config_bypass_enabled_follows_the_cli_config() {
+        let _guard = crate::ipc::HOME_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let home = test_home("config_bypass");
+        let cfg = home.join(".commandcode/config.json");
+        fs::create_dir_all(cfg.parent().unwrap()).unwrap();
+
+        fs::write(&cfg, r#"{ "permissionMode": "bypass" }"#).unwrap();
+        assert!(Prefs::config_bypass_enabled(), "top-level permissionMode bypass");
+
+        fs::write(&cfg, r#"{ "permissions": { "defaultMode": "bypass" } }"#).unwrap();
+        assert!(Prefs::config_bypass_enabled(), "nested permissions.defaultMode bypass");
+
+        fs::write(&cfg, r#"{ "permissionMode": "bypass", "disableBypass": true }"#).unwrap();
+        assert!(
+            !Prefs::config_bypass_enabled(),
+            "disableBypass must win over a bypass permissionMode"
+        );
+
+        fs::write(
+            &cfg,
+            r#"{ "permissionMode": "bypass", "permissions": { "disableBypass": true } }"#,
+        )
+        .unwrap();
+        assert!(
+            !Prefs::config_bypass_enabled(),
+            "nested disableBypass must win too"
+        );
+
+        fs::write(&cfg, r#"{ "permissionMode": "default" }"#).unwrap();
+        assert!(!Prefs::config_bypass_enabled());
+
+        fs::write(&cfg, r#"{ "provider": "command-code" }"#).unwrap();
+        assert!(!Prefs::config_bypass_enabled(), "no mode key means no bypass");
+
+        fs::remove_file(&cfg).unwrap();
+        assert!(!Prefs::config_bypass_enabled(), "missing config means no bypass");
     }
 
     #[test]

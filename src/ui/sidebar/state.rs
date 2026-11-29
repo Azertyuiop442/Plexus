@@ -371,7 +371,6 @@ impl Sidebar {
         match self.settings_menu {
             SettingsSubMenu::Main => {
                 self.rows.push(SidebarRow::NavPreferences);
-                self.rows.push(SidebarRow::NavModConfig);
                 self.rows.push(SidebarRow::NavAIPrefs);
 
                 self.rows.push(SidebarRow::NewSession);
@@ -405,9 +404,6 @@ impl Sidebar {
                 self.rows.push(SidebarRow::PrefShowUsage);
                 self.rows.push(SidebarRow::PrefSounds);
                 self.rows.push(SidebarRow::PrefWebhook);
-            }
-            SettingsSubMenu::ModConfig => {
-                self.rows.push(SidebarRow::NavBack);
                 for i in 0..self.mods.len() {
                     self.rows.push(SidebarRow::ModConfig(i));
                 }
