@@ -3,6 +3,9 @@ use alacritty_terminal::grid::Dimensions;
 use alacritty_terminal::vte::ansi::NamedColor;
 use ratatui::style::Color as RColor;
 
+#[cfg(target_os = "linux")]
+use std::fs;
+
 pub struct TermSize {
     pub cols: usize,
     pub rows: usize,

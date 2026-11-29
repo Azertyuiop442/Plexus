@@ -1275,7 +1275,7 @@ pub fn open_keybind_help_modal(state: &mut AppState) {
         ModalRow::Info("  Ctrl+I            Terminal Context & Token Cost Metrics".into()),
         ModalRow::Info("  Ctrl+E            Rename active terminal title".into()),
         ModalRow::Info("  PgUp / PgDn       Scroll terminal buffer up/down".into()),
-        ModalRow::Info("  Cmd+P / ?         Open Keyboard Shortcuts help".into()),
+        ModalRow::Info("  Ctrl+P            Command palette (quick switcher)".into()),
     ];
     m.add_step("2. Search & Controls", step2);
 

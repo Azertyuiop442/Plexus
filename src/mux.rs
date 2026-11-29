@@ -292,10 +292,20 @@ fn main() -> io::Result<()> {
                 crate::mux_events::MuxEvent::PaneExited { gen } => {
                     match find_pane_by_gen(&state, gen) {
                         Some(pane) => {
+                            let mut respawn_shell = false;
                             if let Ok(mut p) = pane.lock() {
                                 p.state.exited = true;
+                                let young =
+                                    now_ms().saturating_sub(p.state.started_at_ms) < 2_000;
+                                respawn_shell =
+                                    young && p.state.launch_cmd.contains("commandcode");
                             }
                             state.dirty = true;
+                            if respawn_shell {
+                                let _ = crate::mux_core::pane_ops::respawn_shell_by_gen(
+                                    &mut state, gen,
+                                );
+                            }
                         }
                         None => {
                             if unknown_exit_gens.insert(gen) {

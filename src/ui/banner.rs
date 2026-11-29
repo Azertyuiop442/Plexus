@@ -893,7 +893,7 @@ fn render_large_banner(
         "Welcome back!",
         Style::default().fg(p.text).add_modifier(Modifier::BOLD),
     );
-    put_cmd(frame, right_cx, y0 + 2, "Cmd+P", "keyboard shortcuts");
+    put_cmd(frame, right_cx, y0 + 2, "Ctrl+P", "command palette");
     put_cmd(frame, right_cx, y0 + 3, "/init", "scaffold AGENTS.md");
     put_cmd(frame, right_cx, y0 + 4, "/resume", "pick up past session");
     put_cmd(frame, right_cx, y0 + 5, "/model", "switch models");

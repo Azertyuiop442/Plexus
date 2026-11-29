@@ -165,6 +165,100 @@ pub fn clean_base_cmd(cmd: &str, yolo: bool) -> String {
     out.join(" ")
 }
 
+pub fn respawn_shell_by_gen(state: &mut AppState, target_gen: u64) -> io::Result<()> {
+    let target_idx = match state.panes.iter().position(|p| {
+        p.lock()
+            .map(|g| g.state.gen == target_gen)
+            .unwrap_or(false)
+    }) {
+        Some(idx) => idx,
+        None => return Ok(()),
+    };
+
+    let old_pane = state.panes[target_idx].clone();
+    let (cols, rows, old_title, cwd) = {
+        let old = old_pane.lock().unwrap_or_else(|e| e.into_inner());
+        (
+            (old.term.columns() as u16).max(20),
+            (old.term.screen_lines() as u16).max(5),
+            old.state.title.clone(),
+            old.state.pending_cwd.clone().unwrap_or_default(),
+        )
+    };
+
+    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
+    #[cfg(windows)]
+    let new_cmd = format!("Set-Location '{}'; {}", cwd, shell);
+    #[cfg(not(windows))]
+    let new_cmd = if cwd.is_empty() {
+        shell.clone()
+    } else {
+        format!(
+            "cd {} && {}",
+            crate::mux_core::nav::shell_quote(&cwd),
+            shell
+        )
+    };
+
+    let (new_pane, reader) = MuxPane::spawn(&new_cmd, cols, rows)?;
+
+    let gen = state.next_pane_gen;
+    state.next_pane_gen += 1;
+
+    let child_pid = {
+        let mut np = new_pane.lock().unwrap_or_else(|e| e.into_inner());
+        np.state.title = old_title;
+        np.state.gen = gen;
+        np.state.pending_cwd = if cwd.is_empty() { None } else { Some(cwd) };
+        np.state.boot_info = None;
+        np.state.banner_render_cache = None;
+        np.state.pane_count = state.panes.len();
+        np.child_pid
+    };
+
+    let events = state.events.clone();
+    std::thread::spawn(move || {
+        let mut reader = reader;
+        let mut buf = [0u8; 16384];
+        loop {
+            match reader.read(&mut buf) {
+                Ok(0) => break,
+                Ok(n) => {
+                    let _ = events.send(MuxEvent::PtyOutput {
+                        gen,
+                        bytes: buf[..n].to_vec(),
+                    });
+                }
+                Err(_) => break,
+            }
+        }
+        crate::orphan_journal::reap_child(child_pid);
+        let _ = events.send(MuxEvent::PaneExited { gen });
+        crate::ipc::log_append("resize.log", &format!("pane_exited: gen={gen} (reader EOF)"));
+    });
+
+    if child_pid != 0 {
+        let events = state.events.clone();
+        std::thread::spawn(move || {
+            loop {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                let alive = crate::orphan_journal::is_process_alive(child_pid);
+                if !alive {
+                    std::thread::sleep(std::time::Duration::from_millis(250));
+                    let _ = events.send(MuxEvent::PaneExited { gen });
+                    crate::ipc::log_append("resize.log", &format!("pane_exited: gen={gen} (watchdog)"));
+                    return;
+                }
+            }
+        });
+    }
+
+    state.panes[target_idx] = new_pane.clone();
+    old_pane.lock().unwrap_or_else(|e| e.into_inner()).kill();
+    state.dirty = true;
+    Ok(())
+}
+
 pub fn replace_pane_cwd_by_gen(
     state: &mut AppState,
     target_gen: u64,
