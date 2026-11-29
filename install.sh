@@ -5,7 +5,28 @@ echo "======================================================"
 echo "          Installing Plexus                           "
 echo "======================================================"
 
+YES=0
+for arg in "$@"; do
+  case "$arg" in
+    --yes|-y) YES=1 ;;
+  esac
+done
+
+confirm() {
+  if [ "$YES" -eq 1 ]; then return 0; fi
+  local answer=""
+  if [ ! -t 0 ]; then
+    read -r -p "   $1 [y/N] " answer < /dev/tty 2>/dev/null || { echo "   [skip] non-interactive shell, re-run with --yes to force"; return 1; }
+  else
+    read -r -p "   $1 [y/N] " answer
+  fi
+  [[ "$answer" == "y" || "$answer" == "Y" ]]
+}
+
 OS="$(uname -s)"
+
+echo "   Plexus needs the Command Code CLI for agent sessions."
+echo "   Without it Plexus still runs as a plain terminal."
 
 echo "-> Checking Nerd Font installation..."
 install_nerd_font_macos() {
@@ -45,22 +66,30 @@ has_nerd_font() {
 if [[ "$OS" == "Darwin" ]]; then
     if has_nerd_font; then
         echo "   Nerd Font already detected."
-    else
+    elif confirm "Install the JetBrainsMono Nerd Font (network download)?"; then
         install_nerd_font_macos
+    else
+        echo "   [skip] Without a Nerd Font some glyphs will render incorrectly."
     fi
 elif [[ "$OS" == "Linux" ]]; then
     if has_nerd_font; then
         echo "   Nerd Font already detected."
-    else
+    elif confirm "Install the JetBrainsMono Nerd Font (network download)?"; then
         install_nerd_font_linux
+    else
+        echo "   [skip] Without a Nerd Font some glyphs will render incorrectly."
     fi
 fi
 
 echo "-> Checking Rust & Cargo..."
 if ! command -v cargo >/dev/null 2>&1; then
-    echo "   Cargo not found. Installing Rust via rustup..."
-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-    source "$HOME/.cargo/env" 2>/dev/null || true
+    if confirm "Rust not found - run the rustup script from sh.rustup.rs?"; then
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        source "$HOME/.cargo/env" 2>/dev/null || true
+    else
+        echo "   [stop] Cargo is required to build from source. Install Rust and re-run."
+        exit 1
+    fi
 fi
 
 INSTALL_DIR="$HOME/.commandcode/mods/cc-dashboard"
@@ -81,6 +110,10 @@ elif [[ -f "./Cargo.toml" && -f "./src/mux.rs" ]]; then
     fi
 else
     echo "-> Cloning Plexus into $INSTALL_DIR..."
+    if ! confirm "Clone Plexus from GitHub into $INSTALL_DIR?"; then
+        echo "   [stop] Nothing to install without the source tree."
+        exit 1
+    fi
     mkdir -p "$(dirname "$INSTALL_DIR")"
     if git clone --filter=blob:none --sparse --depth 1 -b public https://github.com/Azertyuiop442/Plexus.git "$INSTALL_DIR" 2>/dev/null; then
         git -C "$INSTALL_DIR" sparse-checkout set --no-cone '/*' '!/assets' 2>/dev/null || true
@@ -93,6 +126,10 @@ fi
 cd "$DIR"
 
 echo "-> Compiling release binaries..."
+if ! confirm "Build Plexus from source (cargo build --release)?"; then
+    echo "   [stop] Source compilation is the only install path right now."
+    exit 1
+fi
 cargo build --release
 
 if [[ "$OS" == "Darwin" ]]; then

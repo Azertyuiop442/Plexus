@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Azertyuiop442/Plexus/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/plexus-v0.1.7-4485be.svg?logo=rust&variant=outline" /><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/badge/plexus-v0.1.7-285987.svg?logo=rust" /><img src="https://shieldcn.dev/badge/plexus-v0.1.7-4485be.svg?logo=rust&variant=outline" alt="Plexus v0.1.7" /></picture></a>
+  <a href="https://github.com/Azertyuiop442/Plexus/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/plexus-v0.1.9-4485be.svg?logo=rust&variant=outline" /><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/badge/plexus-v0.1.9-285987.svg?logo=rust" /><img src="https://shieldcn.dev/badge/plexus-v0.1.9-4485be.svg?logo=rust&variant=outline" alt="Plexus v0.1.9" /></picture></a>
   <a href="https://github.com/Azertyuiop442/Plexus"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/stars/Azertyuiop442/Plexus.svg?variant=outline" /><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/github/stars/Azertyuiop442/Plexus.svg?color=1f2328" /><img src="https://shieldcn.dev/github/stars/Azertyuiop442/Plexus.svg?variant=outline" alt="GitHub Stars" /></picture></a>
   <a href="LICENSE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/License-Fair_%26_Community-4485be.svg?variant=outline" /><source media="(prefers-color-scheme: light)" srcset="https://shieldcn.dev/badge/License-Fair_%26_Community-285987.svg" /><img src="https://shieldcn.dev/badge/License-Fair_%26_Community-4485be.svg?variant=outline" alt="License" /></picture></a>
 </p>
@@ -78,6 +78,11 @@ Plexus acts as a presentation shell decoupled from background logic. Companion m
 </p>
 
 ### One-Command Installer
+
+> **Requirements:** the [Command Code](https://github.com/Azertyuiop442/command-code) CLI for agent
+> sessions - without it Plexus runs as a plain terminal. The installer compiles from source (Rust
+> toolchain, auto-installed after a confirmation) and downloads the Nerd Font after a confirmation.
+> Run with `--yes` to skip every prompt.
 
 - **macOS / Linux**:
 ```bash
